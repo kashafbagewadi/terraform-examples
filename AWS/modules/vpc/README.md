@@ -28,6 +28,7 @@ A reusable module that builds a VPC with public and private subnets across Avail
 | `aws_route_table` and `aws_route` (public) | One shared table with a default route to the IGW |
 | `aws_route_table` and `aws_route` (private) | One table per private subnet, so each can use the NAT in its own AZ |
 | `aws_eip` and `aws_nat_gateway` | None, one, or one per public subnet, depending on `nat_gateway_mode` |
+| `aws_vpc_endpoint` and associations | Free S3 **gateway endpoint** attached to every private route table (on by default) |
 | `aws_default_security_group` | Adopted with **no rules**, so nothing is allowed by accident |
 
 ## Usage
@@ -72,6 +73,7 @@ Subnet `i` is placed in AZ `i`. With `azs` empty, the AZs are the available ones
 | `private_subnet_cidrs` | `list(string)` | required | CIDRs of the private subnets, one per AZ |
 | `azs` | `list(string)` | `[]` | AZ names. Empty means the region's available AZs |
 | `nat_gateway_mode` | `string` | `"single"` | `none`, `single` or `per_az` |
+| `enable_s3_gateway_endpoint` | `bool` | `true` | Create the S3 gateway endpoint for the private subnets |
 | `tags` | `map(string)` | `{}` | Tags added to every taggable resource |
 
 ## Outputs
@@ -88,7 +90,20 @@ Subnet `i` is placed in AZ `i`. With `azs` empty, the AZs are the available ones
 | `internet_gateway_id` | Internet Gateway ID |
 | `nat_gateway_ids` | NAT Gateway IDs, keyed by AZ |
 | `nat_public_ips` | NAT public IPs, keyed by AZ (useful for allow-lists) |
+| `s3_gateway_endpoint_id` | S3 gateway endpoint ID, or `null` when not created |
 | `default_security_group_id` | ID of the VPC's default security group |
+
+## S3 gateway endpoint
+
+A gateway endpoint adds a route for S3's address range to each private route table, so traffic to S3 in the same region stays on the AWS network.
+
+- **It is free.** There is no hourly or data charge for gateway endpoints.
+- **It lowers NAT cost.** S3 traffic no longer counts toward NAT Gateway data processing.
+- **It keeps S3 reachable with `nat_gateway_mode = "none"`.** Private-only workloads can still read and write S3.
+- **It only covers S3 in the same region.** Other services need interface endpoints, which are billed. The module does not create those.
+- **It is skipped** when there are no private subnets, because there would be nothing to attach it to.
+
+Set `enable_s3_gateway_endpoint = false` to turn it off.
 
 ## Validation
 
@@ -114,7 +129,7 @@ terraform init -backend=false
 terraform test
 ```
 
-The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the subnet and AZ layout, tags, all three NAT modes, and every validation rule above. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the subnet and AZ layout, tags, all three NAT modes, the S3 endpoint, and every validation rule above. They use a mocked AWS provider, so no credentials are needed and nothing is created.
 
 ## Requirements
 
@@ -127,4 +142,4 @@ The module does not configure a provider. The caller supplies it.
 
 ## Not included (yet)
 
-IPv6, VPC flow logs, VPC endpoints (such as the free S3 gateway endpoint), custom network ACLs and database subnets.
+IPv6, VPC flow logs, a DynamoDB gateway endpoint, interface endpoints, custom endpoint policies, custom network ACLs and database subnets.

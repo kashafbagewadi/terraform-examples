@@ -52,3 +52,8 @@ output "nat_public_ips" {
   value       = { for az, eip in aws_eip.nat : az => eip.public_ip }
   description = "Public IPs of the NAT Gateways, keyed by AZ. Useful for allow-listing outbound traffic"
 }
+
+output "s3_gateway_endpoint_id" {
+  value       = one(aws_vpc_endpoint.s3[*].id)
+  description = "ID of the S3 gateway endpoint, or null when it is not created"
+}

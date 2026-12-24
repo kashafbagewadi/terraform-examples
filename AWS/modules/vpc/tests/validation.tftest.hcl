@@ -8,6 +8,12 @@ mock_provider "aws" {
       names = ["us-east-1a", "us-east-1b", "us-east-1c"]
     }
   }
+
+  mock_data "aws_region" {
+    defaults = {
+      region = "us-east-1"
+    }
+  }
 }
 
 variables {
@@ -158,6 +164,68 @@ run "private_route_tables_exist_per_az_and_public_route_goes_to_igw" {
   assert {
     condition     = aws_route.public.destination_cidr_block == "0.0.0.0/0"
     error_message = "The public route table should have a default route"
+  }
+}
+
+# ------------------------------------------------------ S3 gateway endpoint
+
+run "s3_endpoint_is_created_by_default_and_attached_to_private_route_tables" {
+  command = plan
+
+  assert {
+    condition     = length(aws_vpc_endpoint.s3) == 1
+    error_message = "The S3 gateway endpoint should be created by default"
+  }
+
+  assert {
+    condition     = aws_vpc_endpoint.s3[0].service_name == "com.amazonaws.us-east-1.s3" && aws_vpc_endpoint.s3[0].vpc_endpoint_type == "Gateway"
+    error_message = "The endpoint should be a Gateway endpoint for the regional S3 service"
+  }
+
+  assert {
+    condition     = toset(keys(aws_vpc_endpoint_route_table_association.s3_private)) == toset(["us-east-1a", "us-east-1b"])
+    error_message = "The endpoint should be associated with every private route table"
+  }
+
+  assert {
+    condition     = aws_vpc_endpoint.s3[0].tags["Name"] == "demo-s3"
+    error_message = "The endpoint should have a Name tag"
+  }
+}
+
+run "s3_endpoint_can_be_disabled" {
+  command = plan
+  variables {
+    enable_s3_gateway_endpoint = false
+  }
+
+  assert {
+    condition     = length(aws_vpc_endpoint.s3) == 0 && length(aws_vpc_endpoint_route_table_association.s3_private) == 0
+    error_message = "No endpoint or associations should be created when disabled"
+  }
+}
+
+run "s3_endpoint_not_created_without_private_subnets" {
+  command = plan
+  variables {
+    private_subnet_cidrs = []
+  }
+
+  assert {
+    condition     = length(aws_vpc_endpoint.s3) == 0
+    error_message = "An endpoint with no private route tables to attach to would be useless, so it should be skipped"
+  }
+}
+
+run "s3_endpoint_works_without_nat" {
+  command = plan
+  variables {
+    nat_gateway_mode = "none"
+  }
+
+  assert {
+    condition     = length(aws_nat_gateway.this) == 0 && length(aws_vpc_endpoint_route_table_association.s3_private) == 2
+    error_message = "Private subnets should keep S3 access via the endpoint even with no NAT Gateway"
   }
 }
 

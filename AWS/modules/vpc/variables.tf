@@ -108,6 +108,13 @@ variable "nat_gateway_mode" {
   }
 }
 
+variable "enable_s3_gateway_endpoint" {
+  type        = bool
+  description = "Create a free S3 gateway endpoint and add it to the private route tables, so private subnets reach S3 without a NAT Gateway. Ignored when there are no private subnets."
+  default     = true
+  nullable    = false
+}
+
 variable "tags" {
   description = "Tags to every taggable resource like Name and Tier (public/private tag on subnets)."
   type        = map(string)
