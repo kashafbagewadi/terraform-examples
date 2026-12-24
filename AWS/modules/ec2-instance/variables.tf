@@ -1,19 +1,19 @@
 variable "ami" {
-  type = string
+  type        = string
   description = "Variable for EC2 AMI"
 }
 
 variable "instance_type" {
-  type = string
+  type        = string
   description = "Variable for EC2 instance_type"
 }
 
 variable "name" {
-  type = string
+  type        = string
   description = "Variable for EC2 instance name"
 }
 
 variable "env" {
-  type = string
+  type        = string
   description = "Variable for environment"
 }

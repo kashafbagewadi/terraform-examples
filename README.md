@@ -6,123 +6,110 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 
 | Example | Concepts covered | Location |
 | --- | --- | --- |
-| **Reusable EC2 module** | Modules, `for_each`, input variables, outputs, tagging | [`AWS/`](AWS/) |
-| **Remote state backend** | S3 backend, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend/`](AWS/remote-backend/) and [`AWS/backend.tf`](AWS/backend.tf) |
-| **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`python-fastAPI-app-on-ec2-terraform/`](python-fastAPI-app-on-ec2-terraform/) |
+| **Reusable EC2 module** | Modules, input variables, outputs, tagging | [`AWS/modules/ec2-instance`](AWS/modules/ec2-instance/) |
+| **Multiple instances with `for_each`** | Calling a module, `for_each`, `each.key`, S3 backend | [`AWS/ec2-instances`](AWS/ec2-instances/) |
+| **Remote state backend** | S3 bucket, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend`](AWS/remote-backend/) |
+| **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
 
 ## Repository structure
+
+The layout follows one rule: **`AWS/` holds individual building blocks** (modules, resources, backend setup), and **`apps/` holds complete applications** that wire many resources together. Every example has its own README.
 
 ```text
 .
 ├── AWS/
-│   ├── main.tf                         # Root config: provider + module calls (for_each)
-│   ├── backend.tf                      # S3 remote backend (bucket + DynamoDB lock table)
-│   ├── remote-backend/                 # One-time bootstrap: creates the state bucket and lock table
-│   │   ├── main.tf
-│   │   ├── variables.tf
-│   │   └── outputs.tf
-│   └── modules/
-│       └── ec2-instance/               # Reusable EC2 module
-│           ├── main.tf                 # EC2 instance
-│           ├── variables.tf            # Module inputs (ami, instance_type, name, env)
-│           ├── outputs.tf              # Public IP address output
-│           └── terraform.tf            # Terraform and provider version constraints
-└── python-fastAPI-app-on-ec2-terraform/
-    ├── main.tf                         # VPC, subnet, IGW, route table, SG, key pair, EC2 + provisioners
-    ├── variables.tf                    # CIDRs, availability zone, allowed SSH IP, instance type
-    ├── output.tf                       # Public API endpoint URL
-    └── app.py                          # Minimal FastAPI application
+│   ├── modules/
+│   │   └── ec2-instance/        # Reusable EC2 module
+│   ├── ec2-instances/           # Uses the module with for_each; S3 backend config
+│   └── remote-backend/          # One-time bootstrap: state bucket + lock table
+├── apps/
+│   └── python-fastapi-on-ec2/   # Complete app: VPC + EC2 + provisioners + FastAPI
+├── .github/workflows/           # CI: terraform fmt + validate for every example
+└── LICENSE
 ```
 
 ## Examples
 
-### 1. Reusable Amazon EC2 module (`AWS/`)
+### Reusable Amazon EC2 module ([`AWS/modules/ec2-instance`](AWS/modules/ec2-instance/))
 
-A small, composable module for launching EC2 instances.
-
-- Launches an EC2 instance with a **public IP address** enabled.
-- Uses a **`for_each` loop** in the root configuration to create **three instances** (`webserver-one`, `webserver-two`, `webserver-three`) from a single module definition.
+- Launches an EC2 instance with a **public IP address**.
 - Applies consistent **`Name` and `Environment` tags** from input variables.
-- Exposes the instance's **public IP address** as a module output.
+- Exposes the instance's **public IP address** as an output.
 
-#### Remote state (S3 + DynamoDB)
+### Multiple instances with `for_each` ([`AWS/ec2-instances`](AWS/ec2-instances/))
 
-The root configuration stores its state remotely in S3 with DynamoDB locking. Terraform needs the backend to exist *before* it can use it, so the backend resources live in a separate bootstrap configuration, [`AWS/remote-backend/`](AWS/remote-backend/):
+- Creates **three instances** (`webserver-one`, `webserver-two`, `webserver-three`) from one module definition using a **`for_each` loop**.
+- Stores state remotely in **S3 with DynamoDB locking**.
+
+### Remote state backend ([`AWS/remote-backend`](AWS/remote-backend/))
+
+Terraform needs its backend to exist *before* it can use it, so the backend resources live in a separate bootstrap configuration with local state:
 
 - An **S3 bucket** with versioning, server-side encryption, public access blocked and `prevent_destroy`. The name includes your AWS account ID, so it is globally unique.
 - A **DynamoDB lock table** (`PAY_PER_REQUEST`) to prevent concurrent state changes.
 
-Set it up once:
+Apply it once, then put the bucket name in [`AWS/ec2-instances/backend.tf`](AWS/ec2-instances/backend.tf). Backend blocks cannot use variables, so the values are hardcoded.
 
-```bash
-cd AWS/remote-backend
-terraform init && terraform apply     # uses local state
-terraform output bucket_name          # copy this value
-```
-
-Then put that bucket name in [`AWS/backend.tf`](AWS/backend.tf), replacing `ACCOUNT_ID`. Backend blocks cannot use variables, so the values are hardcoded. After that, `terraform init` in `AWS/` will use the S3 backend.
-
-### 2. Deploy a Python FastAPI app on EC2 (`python-fastAPI-app-on-ec2-terraform/`)
+### Deploy a Python FastAPI app on EC2 ([`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/))
 
 An end-to-end example that builds the network, launches a server and deploys an application, all from Terraform.
 
 - **Networking:** VPC, public subnet, Internet Gateway, route table and association.
 - **Security:** a security group that allows HTTP (80) from anywhere and SSH (22) only from your IP.
 - **Compute:** an Ubuntu 24.04 EC2 instance. The AMI ID is resolved at plan time from the official **Canonical SSM parameter**, so it never goes stale.
-- **Access:** an EC2 key pair created from your local SSH public key.
-- **Provisioning:** Terraform **provisioners** copy the app to the instance, install Python and a virtual environment, and register the app as a **systemd service**. The service starts on boot and restarts on failure.
+- **Provisioning:** Terraform **provisioners** copy the app to the instance, install Python and a virtual environment, and register the app as a **systemd service** that starts on boot and restarts on failure.
 - **Application:** a minimal FastAPI app with a `GET /` endpoint, served by Uvicorn on port 80.
 - **Output:** the `api-endpoint` URL of the running API.
+
+## Quality checks
+
+A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check` and `terraform init -backend=false` + `terraform validate` for every example on each push and pull request, so the examples stay valid. No AWS credentials are needed.
 
 ## Prerequisites
 
 - [Terraform](https://developer.hashicorp.com/terraform/install) **>= 1.15**
 - An **AWS account** and credentials configured locally (for example `aws configure` or environment variables)
-- An SSH key pair at `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub`. This is required by the FastAPI example only, and the key must have no passphrase. You can change the paths in `main.tf`.
+- An RSA SSH key pair at `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub`, required by the FastAPI example only. The key must have no passphrase. You can change the paths in its `main.tf`.
 
 ## Quick start
 
-Run the commands from the directory of the example you want.
+Each example has its own README with full steps. In short, from the example's directory:
 
 ```bash
-cd python-fastAPI-app-on-ec2-terraform   # or: cd AWS (set up the remote backend first, see above)
-
 terraform init
 terraform validate
 terraform plan
 terraform apply
+terraform destroy   # when you are done
 ```
 
-For the FastAPI example, set your own IP first so SSH is restricted to you:
+For example, to deploy the FastAPI app (replace the IP with your own):
 
 ```bash
+cd apps/python-fastapi-on-ec2
+terraform init
 terraform apply -var 'myIP=203.0.113.5/32'
-```
-
-When it finishes, test the API:
-
-```bash
 curl "$(terraform output -raw api-endpoint)"
 # {"message":"Hello from  FastAPI!!!"}
 ```
 
-Clean up when you are done:
-
-```bash
-terraform destroy
-```
+The `AWS/ec2-instances` example needs the remote backend first. See [`AWS/remote-backend`](AWS/remote-backend/).
 
 > **Cost warning:** these examples create real AWS resources (EC2, VPC components, S3 and DynamoDB) that can incur charges. Always review `terraform plan` before applying, and run `terraform destroy` when finished.
 
 ## Security notes
 
 - Never commit state files or `*.tfvars`. They can contain secrets, and the included [`.gitignore`](.gitignore) excludes them along with `.terraform/` directories.
-- Replace the placeholder `myIP` value with your own `/32` address. Do not leave SSH open to `0.0.0.0/0`.
+- Always pass your own `/32` address as `myIP`. Do not leave SSH open to `0.0.0.0/0`.
 - Provider lock files (`.terraform.lock.hcl`) are committed on purpose to pin provider versions.
 
 ## Contributing
 
-Suggestions and improvements are welcome. Open an issue or pull request with a clear description of the change.
+Suggestions and improvements are welcome. Open an issue or pull request with a clear description of the change. Please run `terraform fmt -recursive` before committing, since CI checks formatting.
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ## Resources
 

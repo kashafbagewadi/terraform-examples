@@ -1,0 +1,51 @@
+name: Terraform
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    name: Format check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: Validate (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - AWS/modules/ec2-instance
+          - AWS/ec2-instances
+          - AWS/remote-backend
+          - apps/python-fastapi-on-ec2
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      # The FastAPI example reads ~/.ssh/id_rsa(.pub) with file(); a throwaway key
+      # lets `validate` run. It is never used to connect to anything.
+      - name: Create throwaway SSH key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keygen -q -t rsa -N "" -f ~/.ssh/id_rsa
+        working-directory: .
+      # No AWS credentials needed: validate does not call AWS, and -backend=false
+      # skips the S3 backend.
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
