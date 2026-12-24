@@ -10,6 +10,7 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 | Example | Concepts covered | Location |
 | --- | --- | --- |
 | **Reusable EC2 module** | Modules, input variables, outputs, tagging | [`AWS/modules/ec2-instance`](AWS/modules/ec2-instance/) |
+| **VPC module** | Public and private subnets across AZs, IGW, NAT modes, `for_each` over AZs, `precondition` checks, `terraform test` | [`AWS/modules/vpc`](AWS/modules/vpc/) |
 | **Multiple instances with `for_each`** | Calling a module, `for_each`, `each.key`, S3 backend | [`AWS/ec2-instances`](AWS/ec2-instances/) |
 | **Remote state backend** | S3 bucket, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend`](AWS/remote-backend/) |
 | **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
@@ -22,7 +23,8 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 .
 ├── AWS/
 │   ├── modules/
-│   │   └── ec2-instance/        # Reusable EC2 module
+│   │   ├── ec2-instance/        # Reusable EC2 module
+│   │   └── vpc/                 # Reusable VPC module (subnets, IGW, NAT, routes)
 │   ├── ec2-instances/           # Uses the module with for_each; S3 backend config
 │   └── remote-backend/          # One-time bootstrap: state bucket + lock table
 ├── apps/
@@ -38,6 +40,13 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 - Launches an EC2 instance with a **public IP address**.
 - Applies consistent **`Name` and `Environment` tags** from input variables.
 - Exposes the instance's **public IP address** as an output.
+
+### VPC module ([`AWS/modules/vpc`](AWS/modules/vpc/))
+
+- Builds a **VPC with public and private subnets** across Availability Zones, using `for_each` keyed by AZ name so subnets keep stable addresses.
+- Adds an **Internet Gateway**, public and per-AZ private **route tables**, and **NAT Gateways** in `none`, `single` or `per_az` mode.
+- Locks down the **default security group** and tags every resource.
+- Checks inputs with **variable validation** and cross-input **preconditions** (CIDR overlap, NAT needs a public subnet, AZ count), all covered by `terraform test`.
 
 ### Multiple instances with `for_each` ([`AWS/ec2-instances`](AWS/ec2-instances/))
 
