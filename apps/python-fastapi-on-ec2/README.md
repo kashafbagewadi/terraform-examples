@@ -66,6 +66,15 @@ terraform destroy
 2. `remote-exec` waits for cloud-init to finish, installs `python3-venv`, moves the files into `/opt/api`, creates a virtualenv, installs `fastapi` and `uvicorn`, then enables and starts the service.
 3. systemd runs uvicorn on port 80 (using `CAP_NET_BIND_SERVICE`, so no root is needed) and restarts it on failure or reboot.
 
+## Tests
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check that bad CIDRs, `0.0.0.0/0`, a subnet outside the VPC and malformed values are rejected. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+
 ## Troubleshooting
 
 - **Invalid value for variable `myIP`:** include the prefix length, for example `203.0.113.5/32`.

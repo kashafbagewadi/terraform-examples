@@ -44,6 +44,15 @@ terraform apply
 terraform destroy
 ```
 
+## Tests
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check that one instance is created per name and that every variable rejects bad values. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+
 ## Notes
 
 - AMI IDs are region-specific. If you change `region`, change `ami` too.

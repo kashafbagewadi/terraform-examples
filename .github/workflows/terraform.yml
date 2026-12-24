@@ -49,3 +49,5 @@ jobs:
       # skips the S3 backend.
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+      # Runs tests/*.tftest.hcl against a mocked AWS provider (no credentials needed)
+      - run: terraform test

@@ -34,6 +34,15 @@ All inputs are required and validated: `ami` must look like an AMI ID, `instance
 | --- | --- |
 | `public-ip-address` | Public IP address of the instance |
 
+## Tests
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the tags, the public IP and every validation rule. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+
 ## Requirements
 
 | Name | Version |

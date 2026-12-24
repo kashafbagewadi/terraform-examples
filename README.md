@@ -66,9 +66,9 @@ An end-to-end example that builds the network, launches a server and deploys an 
 
 ## Quality checks
 
-Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message.
+Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message. Each example has `terraform test` files (`tests/validation.tftest.hcl`) that check both accepted and rejected values against a mocked AWS provider, so they run without credentials or cost.
 
-A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check` and `terraform init -backend=false` + `terraform validate` for every example on each push and pull request, so the examples stay valid. No AWS credentials are needed.
+A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check`, `terraform init -backend=false`, `terraform validate` and `terraform test` for every example on each push and pull request, so the examples stay valid. No AWS credentials are needed.
 
 ## Prerequisites
 
@@ -111,7 +111,7 @@ The `AWS/ec2-instances` example needs the remote backend first. See [`AWS/remote
 
 ## Contributing
 
-Suggestions and improvements are welcome. Open an issue or pull request with a clear description of the change. Please run `terraform fmt -recursive` before committing, since CI checks formatting.
+Suggestions and improvements are welcome. Open an issue or pull request with a clear description of the change. Please run `terraform fmt -recursive` and `terraform test` (in the example you changed) before committing, since CI checks both. If you add or change a validation rule, add a matching test.
 
 ## License
 

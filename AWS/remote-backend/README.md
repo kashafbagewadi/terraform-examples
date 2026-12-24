@@ -28,6 +28,15 @@ terraform output bucket_name
 
 Copy the bucket name into [`../ec2-instances/backend.tf`](../ec2-instances/backend.tf). Backend blocks cannot use variables, so the value must be hardcoded there. If you change `region` or `env`, update `backend.tf` to match.
 
+## Tests
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the generated resource names and every validation rule. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+
 ## Notes
 
 - Keep this configuration's local `terraform.tfstate` safe. It is excluded from git, and it tracks the backend itself.
