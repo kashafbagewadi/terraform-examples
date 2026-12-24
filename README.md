@@ -45,7 +45,7 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 
 - Builds a **VPC with public and private subnets** across Availability Zones, using `for_each` keyed by AZ name so subnets keep stable addresses.
 - Adds an **Internet Gateway**, public and per-AZ private **route tables**, and **NAT Gateways** in `none`, `single` or `per_az` mode.
-- Adds a free **S3 gateway endpoint** for the private subnets, which cuts NAT data charges and keeps S3 reachable even without a NAT.
+- Adds free **S3 and DynamoDB gateway endpoints** for the private subnets, which cut NAT data charges and keep those services reachable even without a NAT.
 - Locks down the **default security group** and tags every resource.
 - Checks inputs with **variable validation** and cross-input **preconditions** (CIDR overlap, NAT needs a public subnet, AZ count), all covered by `terraform test`.
 

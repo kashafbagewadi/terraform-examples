@@ -54,6 +54,11 @@ output "nat_public_ips" {
 }
 
 output "s3_gateway_endpoint_id" {
-  value       = one(aws_vpc_endpoint.s3[*].id)
+  value       = try(aws_vpc_endpoint.gateway["s3"].id, null)
   description = "ID of the S3 gateway endpoint, or null when it is not created"
+}
+
+output "dynamodb_gateway_endpoint_id" {
+  value       = try(aws_vpc_endpoint.gateway["dynamodb"].id, null)
+  description = "ID of the DynamoDB gateway endpoint, or null when it is not created"
 }

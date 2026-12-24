@@ -28,7 +28,7 @@ A reusable module that builds a VPC with public and private subnets across Avail
 | `aws_route_table` and `aws_route` (public) | One shared table with a default route to the IGW |
 | `aws_route_table` and `aws_route` (private) | One table per private subnet, so each can use the NAT in its own AZ |
 | `aws_eip` and `aws_nat_gateway` | None, one, or one per public subnet, depending on `nat_gateway_mode` |
-| `aws_vpc_endpoint` and associations | Free S3 **gateway endpoint** attached to every private route table (on by default) |
+| `aws_vpc_endpoint` and associations | Free **S3** and **DynamoDB** gateway endpoints attached to every private route table (both on by default) |
 | `aws_default_security_group` | Adopted with **no rules**, so nothing is allowed by accident |
 
 ## Usage
@@ -74,6 +74,7 @@ Subnet `i` is placed in AZ `i`. With `azs` empty, the AZs are the available ones
 | `azs` | `list(string)` | `[]` | AZ names. Empty means the region's available AZs |
 | `nat_gateway_mode` | `string` | `"single"` | `none`, `single` or `per_az` |
 | `enable_s3_gateway_endpoint` | `bool` | `true` | Create the S3 gateway endpoint for the private subnets |
+| `enable_dynamodb_gateway_endpoint` | `bool` | `true` | Create the DynamoDB gateway endpoint for the private subnets |
 | `tags` | `map(string)` | `{}` | Tags added to every taggable resource |
 
 ## Outputs
@@ -91,19 +92,22 @@ Subnet `i` is placed in AZ `i`. With `azs` empty, the AZs are the available ones
 | `nat_gateway_ids` | NAT Gateway IDs, keyed by AZ |
 | `nat_public_ips` | NAT public IPs, keyed by AZ (useful for allow-lists) |
 | `s3_gateway_endpoint_id` | S3 gateway endpoint ID, or `null` when not created |
+| `dynamodb_gateway_endpoint_id` | DynamoDB gateway endpoint ID, or `null` when not created |
 | `default_security_group_id` | ID of the VPC's default security group |
 
-## S3 gateway endpoint
+## Gateway endpoints (S3 and DynamoDB)
 
-A gateway endpoint adds a route for S3's address range to each private route table, so traffic to S3 in the same region stays on the AWS network.
+A gateway endpoint adds a route for a service's address range to each private route table, so traffic to that service in the same region stays on the AWS network. S3 and DynamoDB are the only two services that offer gateway endpoints, and the module can create both.
 
-- **It is free.** There is no hourly or data charge for gateway endpoints.
-- **It lowers NAT cost.** S3 traffic no longer counts toward NAT Gateway data processing.
-- **It keeps S3 reachable with `nat_gateway_mode = "none"`.** Private-only workloads can still read and write S3.
-- **It only covers S3 in the same region.** Other services need interface endpoints, which are billed. The module does not create those.
-- **It is skipped** when there are no private subnets, because there would be nothing to attach it to.
+- **They are free.** There is no hourly or data charge for gateway endpoints.
+- **They lower NAT cost.** S3 and DynamoDB traffic no longer counts toward NAT Gateway data processing.
+- **They keep both services reachable with `nat_gateway_mode = "none"`.** Private-only workloads can still use S3 and DynamoDB.
+- **They only cover the same region.** Other AWS services need interface endpoints, which are billed. The module does not create those.
+- **They are skipped** when there are no private subnets, because there would be nothing to attach them to.
 
-Set `enable_s3_gateway_endpoint = false` to turn it off.
+Turn them off individually with `enable_s3_gateway_endpoint = false` and `enable_dynamodb_gateway_endpoint = false`.
+
+Both endpoints come from one `for_each` resource, `aws_vpc_endpoint.gateway`, keyed by service name (`s3`, `dynamodb`). Route table attachments are keyed by `service/AZ`, for example `s3/us-east-1a`.
 
 ## Validation
 
@@ -129,7 +133,7 @@ terraform init -backend=false
 terraform test
 ```
 
-The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the subnet and AZ layout, tags, all three NAT modes, the S3 endpoint, and every validation rule above. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the subnet and AZ layout, tags, all three NAT modes, the S3 and DynamoDB endpoints, and every validation rule above. They use a mocked AWS provider, so no credentials are needed and nothing is created.
 
 ## Requirements
 
@@ -142,4 +146,4 @@ The module does not configure a provider. The caller supplies it.
 
 ## Not included (yet)
 
-IPv6, VPC flow logs, a DynamoDB gateway endpoint, interface endpoints, custom endpoint policies, custom network ACLs and database subnets.
+IPv6, VPC flow logs, interface endpoints, custom endpoint policies, custom network ACLs and database subnets.
