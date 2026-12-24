@@ -29,18 +29,26 @@ The app ([`app.py`](app.py)) is a single `GET /` endpoint that returns a JSON gr
 
 | Name | Default | Description |
 | --- | --- | --- |
-| `myIP` | none (required) | Your public IP in CIDR form, for example `203.0.113.5/32`. Only this address can SSH in |
+| `myIP` | none (required) | Your public IP in CIDR form, for example `203.0.113.5/32`. Only this address can SSH in. Rejects invalid CIDRs and `0.0.0.0/0` |
 | `vpc-cidr` | `10.0.0.0/16` | VPC CIDR block |
-| `subnet-cidr` | `10.0.0.0/24` | Public subnet CIDR block |
+| `subnet-cidr` | `10.0.0.0/24` | Public subnet CIDR block (must be inside `vpc-cidr`) |
 | `az` | `us-east-1a` | Availability zone |
 | `instance_type` | `t3.micro` | EC2 instance type |
 
+All inputs are validated, so a bad value fails at plan time with a clear message.
+
 ## Usage
+
+Set your values once:
+
+```bash
+cp terraform.tfvars.example terraform.tfvars   # then edit myIP
+```
 
 ```bash
 terraform init
-terraform plan  -var 'myIP=203.0.113.5/32'
-terraform apply -var 'myIP=203.0.113.5/32'
+terraform plan
+terraform apply
 
 curl "$(terraform output -raw api-endpoint)"
 # {"message":"Hello from  FastAPI!!!"}
@@ -49,7 +57,7 @@ curl "$(terraform output -raw api-endpoint)"
 Clean up:
 
 ```bash
-terraform destroy -var 'myIP=203.0.113.5/32'
+terraform destroy
 ```
 
 ## How the deployment works
@@ -60,6 +68,7 @@ terraform destroy -var 'myIP=203.0.113.5/32'
 
 ## Troubleshooting
 
+- **Invalid value for variable `myIP`:** include the prefix length, for example `203.0.113.5/32`.
 - **SSH times out:** check that `myIP` is your current public IP.
 - **`no file exists at ~/.ssh/id_rsa.pub`:** create a key with `ssh-keygen -t rsa`, or point the `file()` calls at your key.
 - **Service not responding:** `ssh ubuntu@<ip>` and run `sudo systemctl status fastapi` and `journalctl -u fastapi`.

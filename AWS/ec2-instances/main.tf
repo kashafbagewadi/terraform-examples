@@ -1,12 +1,12 @@
 provider "aws" {
-  region = "us-east-1"
+  region = var.region
 }
 
 module "ec2_instance" {
   source        = "../modules/ec2-instance"
-  for_each      = toset(["one", "two", "three"])
+  for_each      = var.instance_names
   name          = "webserver-${each.key}"
-  ami           = "ami-03bb220679d2049ac"
-  instance_type = "t3.micro"
-  env           = "dev"
+  ami           = var.ami
+  instance_type = var.instance_type
+  env           = var.env
 }

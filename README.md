@@ -1,5 +1,8 @@
 # Terraform Examples
 
+[![Terraform](https://github.com/kashafbagewadi/terraform-examples/actions/workflows/terraform.yml/badge.svg)](https://github.com/kashafbagewadi/terraform-examples/actions/workflows/terraform.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Hands-on, reusable Terraform examples for **AWS**. Each example is self-contained, so you can read it, run it and adapt it to your own infrastructure. The repository is aimed at beginners learning Terraform, and at practitioners who want a quick reference for common patterns.
 
 ## What you will find here
@@ -13,7 +16,7 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 
 ## Repository structure
 
-The layout follows one rule: **`AWS/` holds individual building blocks** (modules, resources, backend setup), and **`apps/` holds complete applications** that wire many resources together. Every example has its own README.
+The layout follows one rule: **`AWS/` holds individual building blocks** (modules, resources, backend setup), and **`apps/` holds complete applications** that wire many resources together. Every example has its own README and, where it takes inputs, a `terraform.tfvars.example` file.
 
 ```text
 .
@@ -63,6 +66,8 @@ An end-to-end example that builds the network, launches a server and deploys an 
 
 ## Quality checks
 
+Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message.
+
 A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check` and `terraform init -backend=false` + `terraform validate` for every example on each push and pull request, so the examples stay valid. No AWS credentials are needed.
 
 ## Prerequisites
@@ -100,7 +105,8 @@ The `AWS/ec2-instances` example needs the remote backend first. See [`AWS/remote
 ## Security notes
 
 - Never commit state files or `*.tfvars`. They can contain secrets, and the included [`.gitignore`](.gitignore) excludes them along with `.terraform/` directories.
-- Always pass your own `/32` address as `myIP`. Do not leave SSH open to `0.0.0.0/0`.
+- Always pass your own `/32` address as `myIP`. The variable rejects `0.0.0.0/0`.
+- Copy `terraform.tfvars.example` to `terraform.tfvars` for your own values. The real `terraform.tfvars` is git-ignored, the `.example` file is committed.
 - Provider lock files (`.terraform.lock.hcl`) are committed on purpose to pin provider versions.
 
 ## Contributing

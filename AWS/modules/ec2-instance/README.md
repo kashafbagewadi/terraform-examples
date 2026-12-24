@@ -26,7 +26,7 @@ To create several instances from one definition, add `for_each` (see [`../../ec2
 | `name` | `string` | Value of the `Name` tag |
 | `env` | `string` | Value of the `Environment` tag |
 
-All inputs are required.
+All inputs are required and validated: `ami` must look like an AMI ID, `instance_type` like `t3.micro`, `name` must be 1-255 characters, and `env` must use lowercase letters, numbers and hyphens.
 
 ## Outputs
 

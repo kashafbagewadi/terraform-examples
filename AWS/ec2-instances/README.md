@@ -14,6 +14,18 @@ A root configuration that calls the [`ec2-instance`](../modules/ec2-instance/) m
 - AWS credentials configured locally
 - The remote backend created first: see [`../remote-backend`](../remote-backend/)
 
+## Variables
+
+All variables are optional and validated. Copy [`terraform.tfvars.example`](terraform.tfvars.example) to `terraform.tfvars` to override them.
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `region` | `us-east-1` | AWS region |
+| `instance_names` | `["one", "two", "three"]` | One instance is created per entry, named `webserver-<entry>` |
+| `ami` | `ami-03bb220679d2049ac` | AMI ID (region-specific) |
+| `instance_type` | `t3.micro` | EC2 instance type |
+| `env` | `dev` | Value of the `Environment` tag |
+
 ## Usage
 
 1. Create the backend (one time): follow [`../remote-backend/README.md`](../remote-backend/README.md).
@@ -34,5 +46,6 @@ terraform destroy
 
 ## Notes
 
-- The AMI ID in `main.tf` is region-specific. If you change the region, change the AMI too.
+- AMI IDs are region-specific. If you change `region`, change `ami` too.
+- `region` only affects the provider. The backend region in `backend.tf` is hardcoded.
 - Cost: three `t3.micro` instances. Destroy them when you are done.

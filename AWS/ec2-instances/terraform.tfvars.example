@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) and edit:
+#   cp terraform.tfvars.example terraform.tfvars
+# All values are optional; defaults are shown.
+
+region         = "us-east-1"
+instance_names = ["one", "two", "three"]
+instance_type  = "t3.micro"
+env            = "dev"
+
+# AMI IDs are region-specific. Change this if you change region.
+ami = "ami-03bb220679d2049ac"

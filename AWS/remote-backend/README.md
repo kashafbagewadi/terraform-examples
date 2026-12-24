@@ -13,10 +13,12 @@ Terraform needs its backend to exist before it can use it, so these resources li
 
 | Name | Default | Description |
 | --- | --- | --- |
-| `region` | `us-east-1` | AWS region |
-| `env` | `dev` | Environment name used in resource names |
+| `region` | `us-east-1` | AWS region, validated as a region name |
+| `env` | `dev` | Environment name used in resource names. 1-20 lowercase letters, numbers or hyphens, because it becomes part of the S3 bucket name |
 
 ## Usage
+
+Optionally copy `terraform.tfvars.example` to `terraform.tfvars` to change the defaults.
 
 ```bash
 terraform init

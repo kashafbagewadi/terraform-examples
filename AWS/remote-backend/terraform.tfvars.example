@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (git-ignored) and edit:
+#   cp terraform.tfvars.example terraform.tfvars
+# If you change these, update AWS/ec2-instances/backend.tf to match.
+
+region = "us-east-1"
+env    = "dev"
