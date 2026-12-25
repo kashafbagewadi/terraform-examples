@@ -71,6 +71,61 @@ run "tags_and_names" {
   }
 }
 
+run "subnet_tags_apply_to_their_own_tier_only" {
+  command = plan
+  variables {
+    public_subnet_tags  = { "kubernetes.io/role/elb" = "1" }
+    private_subnet_tags = { "kubernetes.io/role/internal-elb" = "1" }
+  }
+
+  assert {
+    condition = (
+      aws_subnet.public["us-east-1a"].tags["kubernetes.io/role/elb"] == "1" &&
+      aws_subnet.public["us-east-1b"].tags["kubernetes.io/role/elb"] == "1" &&
+      !contains(keys(aws_subnet.public["us-east-1a"].tags), "kubernetes.io/role/internal-elb")
+    )
+    error_message = "public_subnet_tags should reach every public subnet and no private one"
+  }
+
+  assert {
+    condition = (
+      aws_subnet.private["us-east-1a"].tags["kubernetes.io/role/internal-elb"] == "1" &&
+      aws_subnet.private["us-east-1b"].tags["kubernetes.io/role/internal-elb"] == "1" &&
+      !contains(keys(aws_subnet.private["us-east-1a"].tags), "kubernetes.io/role/elb")
+    )
+    error_message = "private_subnet_tags should reach every private subnet and no public one"
+  }
+
+  assert {
+    condition     = !contains(keys(aws_vpc.this.tags), "kubernetes.io/role/elb") && !contains(keys(aws_route_table.public.tags), "kubernetes.io/role/elb")
+    error_message = "Subnet tags should not leak onto the VPC or route tables"
+  }
+}
+
+run "subnet_tags_override_common_tags_but_not_name_or_tier" {
+  command = plan
+  variables {
+    tags                = { Team = "platform", Tier = "from-tags" }
+    public_subnet_tags  = { Team = "web", Name = "hijacked" }
+    private_subnet_tags = { Tier = "hijacked" }
+  }
+
+  assert {
+    condition     = aws_subnet.public["us-east-1a"].tags["Team"] == "web" && aws_subnet.private["us-east-1a"].tags["Team"] == "platform"
+    error_message = "A subnet tag should win over the same key in tags, only for its own tier"
+  }
+
+  assert {
+    condition     = aws_subnet.public["us-east-1a"].tags["Name"] == "demo-public-us-east-1a" && aws_subnet.public["us-east-1a"].tags["Tier"] == "public"
+    error_message = "The module's Name and Tier tags on public subnets must not be overridable"
+  }
+
+  assert {
+    condition     = aws_subnet.private["us-east-1a"].tags["Name"] == "demo-private-us-east-1a" && aws_subnet.private["us-east-1a"].tags["Tier"] == "private"
+    error_message = "The module's Name and Tier tags on private subnets must not be overridable"
+  }
+}
+
 run "dns_enabled" {
   command = plan
 

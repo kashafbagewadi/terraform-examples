@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (git-ignored) and edit:
+#   cp terraform.tfvars.example terraform.tfvars
+# Required: region, name, vpc_cidr, public_subnet_cidrs, private_subnet_cidrs. Everything else is optional; defaults are shown.
+
+region = "us-east-1"
+name = "my-vpc"
+vpc_cidr = "10.0.0.0/16"
+azs = ["us-east-1a", "us-east-1b"]
+public_subnet_cidrs = ["10.0.1.0/24"]
+private_subnet_cidrs = ["10.0.2.0/24"]
+nat_gateway_mode = "single"
+tags = { "Project" = "demo", "Environment" = "dev" }
+
+# Tags that EKS and the AWS Load Balancer Controller use to discover subnets:
+#public_subnet_tags = { "kubernetes.io/role/elb" = "1" }
+#private_subnet_tags = { "kubernetes.io/role/internal-elb" = "1" }

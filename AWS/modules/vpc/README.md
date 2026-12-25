@@ -76,6 +76,24 @@ Subnet `i` is placed in AZ `i`. With `azs` empty, the AZs are the available ones
 | `enable_s3_gateway_endpoint` | `bool` | `true` | Create the S3 gateway endpoint for the private subnets |
 | `enable_dynamodb_gateway_endpoint` | `bool` | `true` | Create the DynamoDB gateway endpoint for the private subnets |
 | `tags` | `map(string)` | `{}` | Tags added to every taggable resource |
+| `public_subnet_tags` | `map(string)` | `{}` | Extra tags for the public subnets only. Wins over `tags` on the same key. `Name` and `Tier` cannot be overridden |
+| `private_subnet_tags` | `map(string)` | `{}` | Extra tags for the private subnets only. Wins over `tags` on the same key. `Name` and `Tier` cannot be overridden |
+
+## Subnet tags
+
+Some tools discover subnets by tag. EKS and the AWS Load Balancer Controller, for example, look for `kubernetes.io/role/elb` on public subnets and `kubernetes.io/role/internal-elb` on private ones. Public and private subnets need different tags, so the module takes one map for each tier:
+
+```hcl
+module "vpc" {
+  source = "../modules/vpc"
+  # ...
+
+  public_subnet_tags  = { "kubernetes.io/role/elb" = "1" }
+  private_subnet_tags = { "kubernetes.io/role/internal-elb" = "1" }
+}
+```
+
+Tags are merged from general to specific, and the last one wins: `tags`, then `public_subnet_tags` or `private_subnet_tags`, then the module's own `Name` and `Tier`. A cluster-specific tag such as `kubernetes.io/cluster/<name>` also goes here, because the module cannot know the cluster name.
 
 ## Outputs
 
@@ -133,7 +151,7 @@ terraform init -backend=false
 terraform test
 ```
 
-The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the subnet and AZ layout, tags, all three NAT modes, the S3 and DynamoDB endpoints, and every validation rule above. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+The tests in [`tests/validation.tftest.hcl`](tests/validation.tftest.hcl) check the subnet and AZ layout, tags (including the per-tier subnet tags and their precedence), all three NAT modes, the S3 and DynamoDB endpoints, and every validation rule above. They use a mocked AWS provider, so no credentials are needed and nothing is created.
 
 ## Requirements
 

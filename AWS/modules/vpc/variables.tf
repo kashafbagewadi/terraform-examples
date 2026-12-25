@@ -128,3 +128,17 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "public_subnet_tags" {
+  description = "Extra tags for the public subnets only, merged over tags. Name and Tier are set by the module and cannot be overridden."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}
+
+variable "private_subnet_tags" {
+  description = "Extra tags for the private subnets only, merged over tags. Name and Tier are set by the module and cannot be overridden."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}

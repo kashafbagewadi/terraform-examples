@@ -11,6 +11,7 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 | --- | --- | --- |
 | **Reusable EC2 module** | Modules, input variables, outputs, tagging | [`AWS/modules/ec2-instance`](AWS/modules/ec2-instance/) |
 | **VPC module** | Public and private subnets across AZs, IGW, NAT modes, `for_each` over AZs, `precondition` checks, `terraform test` | [`AWS/modules/vpc`](AWS/modules/vpc/) |
+| **VPC example** | Calling a module from a root config, re-exporting outputs, per-tier subnet tags (EKS-ready), NAT cost modes, testing module wiring | [`AWS/vpc`](AWS/vpc/) |
 | **Multiple instances with `for_each`** | Calling a module, `for_each`, `each.key`, S3 backend | [`AWS/ec2-instances`](AWS/ec2-instances/) |
 | **Remote state backend** | S3 bucket, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend`](AWS/remote-backend/) |
 | **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
@@ -25,6 +26,7 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 │   ├── modules/
 │   │   ├── ec2-instance/        # Reusable EC2 module
 │   │   └── vpc/                 # Reusable VPC module (subnets, IGW, NAT, routes)
+│   ├── vpc/                     # Runnable example that calls the VPC module
 │   ├── ec2-instances/           # Uses the module with for_each; S3 backend config
 │   └── remote-backend/          # One-time bootstrap: state bucket + lock table
 ├── apps/
@@ -46,8 +48,16 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 - Builds a **VPC with public and private subnets** across Availability Zones, using `for_each` keyed by AZ name so subnets keep stable addresses.
 - Adds an **Internet Gateway**, public and per-AZ private **route tables**, and **NAT Gateways** in `none`, `single` or `per_az` mode.
 - Adds free **S3 and DynamoDB gateway endpoints** for the private subnets, which cut NAT data charges and keep those services reachable even without a NAT.
-- Locks down the **default security group** and tags every resource.
+- Locks down the **default security group** and tags every resource, with extra **per-tier subnet tags** (for example the `kubernetes.io/role/elb` tags that EKS needs).
 - Checks inputs with **variable validation** and cross-input **preconditions** (CIDR overlap, NAT needs a public subnet, AZ count), all covered by `terraform test`.
+
+### VPC example ([`AWS/vpc`](AWS/vpc/))
+
+A runnable root configuration that calls the VPC module, so you can build the whole network with your own CIDRs.
+
+- Passes every module input through from root **variables**, and re-exports the outputs other configurations need (`vpc_id`, `public_subnet_ids`, `private_subnet_ids`, `azs`).
+- Shows the **cost trade-off of NAT modes** (`none`, `single`, `per_az`) so you can pick the cheapest option that fits.
+- Tests the wiring with a mocked provider, so a variable that is declared but never passed to the module fails in CI.
 
 ### Multiple instances with `for_each` ([`AWS/ec2-instances`](AWS/ec2-instances/))
 
@@ -76,7 +86,7 @@ An end-to-end example that builds the network, launches a server and deploys an 
 
 ## Quality checks
 
-Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message. Each example has `terraform test` files (`tests/validation.tftest.hcl`) that check both accepted and rejected values against a mocked AWS provider, so they run without credentials or cost.
+Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message. Each example has `terraform test` files (`tests/*.tftest.hcl`) that check both accepted and rejected values, or that inputs and outputs are wired correctly, against a mocked AWS provider, so they run without credentials or cost.
 
 A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check`, `terraform init -backend=false`, `terraform validate` and `terraform test` for every example on each push and pull request, so the examples stay valid. No AWS credentials are needed.
 
