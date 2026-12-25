@@ -1,6 +1,12 @@
 variable "region" {
   type        = string
-  description = "The name of AWS Region where resources will be created."
+  description = "The name of AWS Region where resources will be created, for example us-east-1."
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]$", var.region))
+    error_message = "region must look like an AWS region name, for example us-east-1 or eu-central-1 (not an Availability Zone such as us-east-1a)."
+  }
 }
 
 variable "name" {

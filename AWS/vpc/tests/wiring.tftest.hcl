@@ -1,6 +1,7 @@
 # Tests that every variable of this example reaches the VPC module and that the
 # outputs are wired through. Input validation and the cross-input checks live in
-# the module, so they are tested there (AWS/modules/vpc/tests).
+# the module, so they are tested there (AWS/modules/vpc/tests). Only the region
+# check belongs to this example.
 #
 # Run with: terraform test
 # The AWS provider is mocked, so no AWS credentials or real resources are needed.
@@ -136,4 +137,51 @@ run "dynamodb_endpoint_toggle_is_passed_to_the_module" {
     condition     = module.vpc.dynamodb_gateway_endpoint_id == null
     error_message = "enable_dynamodb_gateway_endpoint = false should skip the DynamoDB endpoint"
   }
+}
+
+# ---------------------------------------------------------------- validation
+
+run "region_accepts_common_formats" {
+  command = plan
+  variables {
+    region = "ap-southeast-2"
+    azs    = ["ap-southeast-2a", "ap-southeast-2b"]
+  }
+
+  assert {
+    condition     = length(output.public_subnet_ids) == 2
+    error_message = "A valid region should be accepted"
+  }
+}
+
+run "region_without_dashes" {
+  command = plan
+  variables {
+    region = "useast1"
+  }
+  expect_failures = [var.region]
+}
+
+run "region_is_an_availability_zone" {
+  command = plan
+  variables {
+    region = "us-east-1a"
+  }
+  expect_failures = [var.region]
+}
+
+run "region_uppercase" {
+  command = plan
+  variables {
+    region = "US-EAST-1"
+  }
+  expect_failures = [var.region]
+}
+
+run "region_empty" {
+  command = plan
+  variables {
+    region = ""
+  }
+  expect_failures = [var.region]
 }

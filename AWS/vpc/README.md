@@ -24,7 +24,7 @@ Copy [`terraform.tfvars.example`](terraform.tfvars.example) to `terraform.tfvars
 
 | Name | Default | Description |
 | --- | --- | --- |
-| `region` | required | AWS region to deploy to |
+| `region` | required | AWS region to deploy to, for example `us-east-1` |
 | `name` | required | Name prefix for every resource (2-32 characters: letters, digits and hyphens) |
 | `vpc_cidr` | required | IPv4 CIDR of the VPC, between /16 and /28 |
 | `public_subnet_cidrs` | required | CIDRs of the public subnets, one per AZ, in AZ order |
@@ -37,7 +37,7 @@ Copy [`terraform.tfvars.example`](terraform.tfvars.example) to `terraform.tfvars
 | `public_subnet_tags` | `{}` | Extra tags for the public subnets only |
 | `private_subnet_tags` | `{}` | Extra tags for the private subnets only |
 
-The variables are validated by the module, so a bad CIDR, an overlap between subnets or a NAT mode that has no public subnet to live in fails at plan time with a clear message. See the [module README](../modules/vpc/README.md#validation) for the full list.
+`region` is validated here, so a typo or an Availability Zone name such as `us-east-1a` fails before the provider is configured. The other variables are validated by the module, so a bad CIDR, an overlap between subnets or a NAT mode that has no public subnet to live in fails at plan time with a clear message. See the [module README](../modules/vpc/README.md#validation) for the full list.
 
 ### Kubernetes subnet tags
 
@@ -97,9 +97,9 @@ terraform init -backend=false
 terraform test
 ```
 
-The tests in [`tests/wiring.tftest.hcl`](tests/wiring.tftest.hcl) check that each variable reaches the module (CIDR, AZs, NAT mode and both endpoint toggles) and that the outputs come back. They use a mocked AWS provider, so no credentials are needed and nothing is created.
+The tests in [`tests/wiring.tftest.hcl`](tests/wiring.tftest.hcl) check that each variable reaches the module (CIDR, AZs, NAT mode and both endpoint toggles) and that the outputs come back. They also check that `region` accepts real region names and rejects typos, uppercase, empty values and AZ names. They use a mocked AWS provider, so no credentials are needed and nothing is created.
 
-Validation rules and subnet tags are tested in the module itself ([`../modules/vpc/tests`](../modules/vpc/tests/)), because a root test cannot expect a failure inside a module or read the module's subnet tags.
+The module's validation rules and subnet tags are tested in the module itself ([`../modules/vpc/tests`](../modules/vpc/tests/)), because a root test cannot expect a failure inside a module or read the module's subnet tags.
 
 ## Notes
 
