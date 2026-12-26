@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (git-ignored) and edit:
+#   cp terraform.tfvars.example terraform.tfvars
+# Required: region, name, kubernetes_version, public_access_cidrs. Everything else is optional; defaults are shown.
+
+region                      = "us-east-1"
+name                        = "my-eks"
+kubernetes_version          = "1.37" # Please check the current supporting version list from official EKS version calendar (https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html).
+public_access_cidrs         = ["203.0.113.5/32"] # Replace it with your own IP.
+# vpc_cidr                  = "10.0.0.0/16"
+# public_subnet_cidrs       = ["10.0.0.0/24", "10.0.1.0/24"]
+# private_subnet_cidrs      = ["10.0.10.0/24", "10.0.11.0/24"]
+# enabled_cluster_log_types = ["api"]
+# node_min_size             = 1
+# node_desired_size         = 2
+# node_max_size             = 3
+# node_instance_types       = ["t3.medium"]
+# tags                      = { "Project" = "demo", "Environment" = "dev" }

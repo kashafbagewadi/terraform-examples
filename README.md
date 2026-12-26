@@ -12,6 +12,7 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 | **Reusable EC2 module** | Modules, input variables, outputs, tagging | [`AWS/modules/ec2-instance`](AWS/modules/ec2-instance/) |
 | **VPC module** | Public and private subnets across AZs, IGW, NAT modes, `for_each` over AZs, `precondition` checks, `terraform test` | [`AWS/modules/vpc`](AWS/modules/vpc/) |
 | **VPC example** | Calling a module from a root config, re-exporting outputs, per-tier subnet tags (EKS-ready), NAT cost modes, testing module wiring | [`AWS/vpc`](AWS/vpc/) |
+| **EKS cluster** | A Kubernetes cluster from plain resources: IAM roles and trust policies, control plane, managed node group, `depends_on`, cross-variable validation | [`AWS/eks`](AWS/eks/) |
 | **Multiple instances with `for_each`** | Calling a module, `for_each`, `each.key`, S3 backend | [`AWS/ec2-instances`](AWS/ec2-instances/) |
 | **Remote state backend** | S3 bucket, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend`](AWS/remote-backend/) |
 | **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
@@ -27,6 +28,7 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 │   │   ├── ec2-instance/        # Reusable EC2 module
 │   │   └── vpc/                 # Reusable VPC module (subnets, IGW, NAT, routes)
 │   ├── vpc/                     # Runnable example that calls the VPC module
+│   ├── eks/                     # EKS cluster + managed nodes on top of the VPC module
 │   ├── ec2-instances/           # Uses the module with for_each; S3 backend config
 │   └── remote-backend/          # One-time bootstrap: state bucket + lock table
 ├── apps/
@@ -58,6 +60,17 @@ A runnable root configuration that calls the VPC module, so you can build the wh
 - Passes every module input through from root **variables**, and re-exports the outputs other configurations need (`vpc_id`, `public_subnet_ids`, `private_subnet_ids`, `azs`).
 - Shows the **cost trade-off of NAT modes** (`none`, `single`, `per_az`) so you can pick the cheapest option that fits.
 - Tests the wiring with a mocked provider, so a variable that is declared but never passed to the module fails in CI.
+
+### EKS cluster ([`AWS/eks`](AWS/eks/))
+
+A minimal Amazon EKS cluster built from plain resources, so you can see what EKS actually needs.
+
+- Builds the network with the **VPC module**, including the subnet tags Kubernetes uses to find subnets for load balancers.
+- Creates the **cluster and node IAM roles** with `aws_iam_policy_document` trust policies and AWS-managed policies attached with `for_each`.
+- Creates the **EKS control plane** (public endpoint limited to your IP, access entries, no accidental paid extended support) and a **managed node group** in the private subnets.
+- Uses explicit **`depends_on`** where Terraform cannot see a dependency, and **cross-variable validation** (`min <= desired <= max`).
+- Has a prominent **cost warning**: the control plane, nodes and NAT Gateway cost roughly $0.25 per hour while it runs.
+- Points to the community module `terraform-aws-modules/eks/aws` for production use.
 
 ### Multiple instances with `for_each` ([`AWS/ec2-instances`](AWS/ec2-instances/))
 

@@ -29,6 +29,7 @@ jobs:
           - AWS/modules/ec2-instance
           - AWS/modules/vpc
           - AWS/vpc
+          - AWS/eks
           - AWS/ec2-instances
           - AWS/remote-backend
           - apps/python-fastapi-on-ec2
