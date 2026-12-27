@@ -13,6 +13,7 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 | **VPC module** | Public and private subnets across AZs, IGW, NAT modes, `for_each` over AZs, `precondition` checks, `terraform test` | [`AWS/modules/vpc`](AWS/modules/vpc/) |
 | **VPC example** | Calling a module from a root config, re-exporting outputs, per-tier subnet tags (EKS-ready), NAT cost modes, testing module wiring | [`AWS/vpc`](AWS/vpc/) |
 | **EKS cluster** | A Kubernetes cluster from plain resources: IAM roles and trust policies, control plane, managed node group, `depends_on`, cross-variable validation | [`AWS/eks`](AWS/eks/) |
+| **EKS with community modules** | The same cluster using `terraform-aws-modules/vpc` and `terraform-aws-modules/eks`: module defaults to override, pinned module versions, what tests can and cannot see | [`AWS/eks-community-modules`](AWS/eks-community-modules/) |
 | **Multiple instances with `for_each`** | Calling a module, `for_each`, `each.key`, S3 backend | [`AWS/ec2-instances`](AWS/ec2-instances/) |
 | **Remote state backend** | S3 bucket, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend`](AWS/remote-backend/) |
 | **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
@@ -29,6 +30,7 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 │   │   └── vpc/                 # Reusable VPC module (subnets, IGW, NAT, routes)
 │   ├── vpc/                     # Runnable example that calls the VPC module
 │   ├── eks/                     # EKS cluster + managed nodes on top of the VPC module
+│   ├── eks-community-modules/   # The same cluster using the community VPC and EKS modules
 │   ├── ec2-instances/           # Uses the module with for_each; S3 backend config
 │   └── remote-backend/          # One-time bootstrap: state bucket + lock table
 ├── apps/
@@ -71,6 +73,15 @@ A minimal Amazon EKS cluster built from plain resources, so you can see what EKS
 - Uses explicit **`depends_on`** where Terraform cannot see a dependency, and **cross-variable validation** (`min <= desired <= max`).
 - Has a prominent **cost warning**: the control plane, nodes and NAT Gateway cost roughly $0.25 per hour while it runs.
 - Points to the community module `terraform-aws-modules/eks/aws` for production use.
+
+### EKS with community modules ([`AWS/eks-community-modules`](AWS/eks-community-modules/))
+
+The same cluster as above, built the way most teams do it: with the community `vpc` and `eks` modules from the Terraform Registry and none of this repository's own modules.
+
+- Shows the **module defaults you must override** so the cluster is usable and not open to the internet (public API CIDRs, cluster admin access, core add-ons, NAT, AZs).
+- Pins both modules to **exact versions** and explains how to upgrade them on purpose.
+- Keeps the same inputs, validation and outputs as `AWS/eks`, so the two examples can be compared line by line.
+- Tests what a root test can see (module outputs), and says clearly what it cannot.
 
 ### Multiple instances with `for_each` ([`AWS/ec2-instances`](AWS/ec2-instances/))
 

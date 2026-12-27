@@ -133,7 +133,7 @@ Tests cannot check that one resource waits for another. That is the reason `terr
 
 ## In production
 
-Most teams use the community module [`terraform-aws-modules/eks/aws`](https://registry.terraform.io/modules/terraform-aws-modules/eks/aws/latest). It covers what this example leaves out and is maintained by many contributors. This example is for understanding the pieces; use the module when you need a cluster you will run for a long time.
+Most teams use the community module [`terraform-aws-modules/eks/aws`](https://registry.terraform.io/modules/terraform-aws-modules/eks/aws/latest). It covers what this example leaves out and is maintained by many contributors. This example is for understanding the pieces; use the module when you need a cluster you will run for a long time. [`AWS/eks-community-modules`](../eks-community-modules/) builds the same cluster with the community VPC and EKS modules, including the defaults you have to override.
 
 ## Not included (yet)
 
