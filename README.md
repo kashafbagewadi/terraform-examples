@@ -3,7 +3,7 @@
 [![Terraform](https://github.com/kashafbagewadi/terraform-examples/actions/workflows/terraform.yml/badge.svg)](https://github.com/kashafbagewadi/terraform-examples/actions/workflows/terraform.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Hands-on, reusable Terraform examples for **AWS**. Each example is self-contained, so you can read it, run it and adapt it to your own infrastructure. The repository is aimed at beginners learning Terraform, and at practitioners who want a quick reference for common patterns.
+Hands-on, reusable Terraform examples for **AWS** and **Kubernetes**. Each example is self-contained, so you can read it, run it and adapt it to your own infrastructure. The repository is aimed at beginners learning Terraform, and at practitioners who want a quick reference for common patterns.
 
 ## What you will find here
 
@@ -16,11 +16,13 @@ Hands-on, reusable Terraform examples for **AWS**. Each example is self-containe
 | **EKS with community modules** | The same cluster using `terraform-aws-modules/vpc` and `terraform-aws-modules/eks`: module defaults to override, pinned module versions, what tests can and cannot see | [`AWS/eks-community-modules`](AWS/eks-community-modules/) |
 | **Multiple instances with `for_each`** | Calling a module, `for_each`, `each.key`, S3 backend | [`AWS/ec2-instances`](AWS/ec2-instances/) |
 | **Remote state backend** | S3 bucket, DynamoDB state locking, bootstrap pattern | [`AWS/remote-backend`](AWS/remote-backend/) |
+| **Web app module (Kubernetes)** | Namespace, ConfigMap, write-only Secret, Deployment, Service and autoscaler on any cluster, selector labels, probes, resource limits, ephemeral inputs, `terraform test` for every resource | [`kubernetes/modules/web-app`](kubernetes/modules/web-app/) |
+| **Web app on minikube** | The module on a local cluster, a pinned kubeconfig context, an ephemeral secret, no cloud cost | [`kubernetes/local`](kubernetes/local/) |
 | **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
 
 ## Repository structure
 
-The layout follows one rule: **`AWS/` holds individual building blocks** (modules, resources, backend setup), and **`apps/` holds complete applications** that wire many resources together. Every example has its own README and, where it takes inputs, a `terraform.tfvars.example` file.
+The layout follows one rule: **`AWS/` holds individual building blocks** (modules, resources, backend setup), **`kubernetes/` holds objects that run on a cluster**, and **`apps/` holds complete applications** that wire many resources together. Every example has its own README and, where it takes inputs, a `terraform.tfvars.example` file.
 
 ```text
 .
@@ -33,6 +35,10 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 │   ├── eks-community-modules/   # The same cluster using the community VPC and EKS modules
 │   ├── ec2-instances/           # Uses the module with for_each; S3 backend config
 │   └── remote-backend/          # One-time bootstrap: state bucket + lock table
+├── kubernetes/
+│   ├── modules/
+│   │   └── web-app/             # Reusable module: namespace, config, secret, deployment, service, autoscaler
+│   └── local/                   # Runnable example of the module on minikube
 ├── apps/
 │   └── python-fastapi-on-ec2/   # Complete app: VPC + EC2 + provisioners + FastAPI
 ├── .github/workflows/           # CI: terraform fmt + validate for every example
@@ -83,6 +89,25 @@ The same cluster as above, built the way most teams do it: with the community `v
 - Keeps the same inputs, validation and outputs as `AWS/eks`, so the two examples can be compared line by line.
 - Tests what a root test can see (module outputs), and says clearly what it cannot.
 
+### Web app module for Kubernetes ([`kubernetes/modules/web-app`](kubernetes/modules/web-app/))
+
+A reusable module that runs one containerized web app on any cluster, using only the `hashicorp/kubernetes` provider.
+
+- Creates a **Namespace, ConfigMap, Secret, Deployment, Service** and an optional **Horizontal Pod Autoscaler**.
+- Stores the secret with a **write-only attribute** fed from an **ephemeral** variable, so the value never reaches the plan or the state.
+- Keeps a **stable selector label** apart from the caller's labels, so extra labels cannot break the Deployment.
+- Sets **probes, requests and limits** and a hardened security context (non-root, no privilege escalation, all capabilities dropped).
+- Lets the autoscaler own the replica count without Terraform resetting it.
+- Checks inputs with **variable validation** and covers every resource with `terraform test` against a mocked provider, so no cluster is needed.
+
+### Web app on minikube ([`kubernetes/local`](kubernetes/local/))
+
+A runnable root configuration that calls the module on a local cluster, with no cloud account and no cost.
+
+- **Pins the kubeconfig context**, so it can never change a cluster you did not name.
+- Takes the secret from an environment variable and never from a file.
+- Outputs a ready-to-run `kubectl port-forward` command.
+
 ### Multiple instances with `for_each` ([`AWS/ec2-instances`](AWS/ec2-instances/))
 
 - Creates **three instances** (`webserver-one`, `webserver-two`, `webserver-three`) from one module definition using a **`for_each` loop**.
@@ -110,14 +135,15 @@ An end-to-end example that builds the network, launches a server and deploys an 
 
 ## Quality checks
 
-Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message. Each example has `terraform test` files (`tests/*.tftest.hcl`) that check both accepted and rejected values, or that inputs and outputs are wired correctly, against a mocked AWS provider, so they run without credentials or cost.
+Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message. Each example has `terraform test` files (`tests/*.tftest.hcl`) that check both accepted and rejected values, or that inputs and outputs are wired correctly, against a mocked provider, so they run without credentials, a cluster or cost.
 
-A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check`, `terraform init -backend=false`, `terraform validate` and `terraform test` for every example on each push and pull request, so the examples stay valid. No AWS credentials are needed.
+A [GitHub Actions workflow](.github/workflows/terraform.yml) runs `terraform fmt -check`, `terraform init -backend=false`, `terraform validate` and `terraform test` for every example on each push and pull request, so the examples stay valid. No AWS credentials or Kubernetes cluster are needed.
 
 ## Prerequisites
 
 - [Terraform](https://developer.hashicorp.com/terraform/install) **>= 1.15**
 - An **AWS account** and credentials configured locally (for example `aws configure` or environment variables)
+- For the Kubernetes examples: [`kubectl`](https://kubernetes.io/docs/tasks/tools/) and a cluster, such as [minikube](https://minikube.sigs.k8s.io/docs/start/)
 - An RSA SSH key pair at `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub`, required by the FastAPI example only. The key must have no passphrase. You can change the paths in its `main.tf`.
 
 ## Quick start
@@ -144,6 +170,15 @@ curl "$(terraform output -raw api-endpoint)"
 
 The `AWS/ec2-instances` example needs the remote backend first. See [`AWS/remote-backend`](AWS/remote-backend/).
 
+To try the Kubernetes module on a local cluster:
+
+```bash
+minikube start && minikube addons enable metrics-server
+cd kubernetes/local
+export TF_VAR_secret_value="choose-something"
+terraform init && terraform apply
+```
+
 > **Cost warning:** these examples create real AWS resources (EC2, VPC components, S3 and DynamoDB) that can incur charges. Always review `terraform plan` before applying, and run `terraform destroy` when finished.
 
 ## Security notes
@@ -151,6 +186,8 @@ The `AWS/ec2-instances` example needs the remote backend first. See [`AWS/remote
 - Never commit state files or `*.tfvars`. They can contain secrets, and the included [`.gitignore`](.gitignore) excludes them along with `.terraform/` directories.
 - Always pass your own `/32` address as `myIP`. The variable rejects `0.0.0.0/0`.
 - Copy `terraform.tfvars.example` to `terraform.tfvars` for your own values. The real `terraform.tfvars` is git-ignored, the `.example` file is committed.
+- Pass secrets through environment variables (`TF_VAR_...`), not files. The Kubernetes module takes its secret as an ephemeral variable, so the value is not stored in the state.
+- The Kubernetes examples pin the kubeconfig context, so they cannot change a cluster you did not name.
 - Provider lock files (`.terraform.lock.hcl`) are committed on purpose to pin provider versions.
 
 ## Contributing
@@ -165,4 +202,5 @@ Released under the [MIT License](LICENSE).
 
 - [Terraform documentation](https://developer.hashicorp.com/terraform/docs)
 - [Terraform AWS Provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
+- [Terraform Kubernetes Provider](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs)
 - [FastAPI documentation](https://fastapi.tiangolo.com/)

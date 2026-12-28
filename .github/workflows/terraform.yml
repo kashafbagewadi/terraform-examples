@@ -34,6 +34,8 @@ jobs:
           - AWS/ec2-instances
           - AWS/remote-backend
           - apps/python-fastapi-on-ec2
+          - kubernetes/modules/web-app
+          - kubernetes/local
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -53,5 +55,5 @@ jobs:
       # skips the S3 backend.
       - run: terraform init -backend=false -input=false
       - run: terraform validate
-      # Runs tests/*.tftest.hcl against a mocked AWS provider (no credentials needed)
+      # Runs tests/*.tftest.hcl against mocked providers (no credentials or cluster needed)
       - run: terraform test

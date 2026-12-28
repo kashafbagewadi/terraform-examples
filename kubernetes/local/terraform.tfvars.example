@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored) and edit:
+#   cp terraform.tfvars.example terraform.tfvars
+
+# All values below are optional and show the defaults.
+# The only required input is the secret. Set it with
+#   export TF_VAR_secret_value="..."
+# and never write it in this file.
+
+
+name = "hello-web"
+kubeconfig_path = "~/.kube/config"
+kube_context = "minikube"
