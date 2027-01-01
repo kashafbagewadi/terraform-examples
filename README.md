@@ -19,6 +19,7 @@ Hands-on, reusable Terraform examples for **AWS** and **Kubernetes**. Each examp
 | **Web app module (Kubernetes)** | Namespace, ConfigMap, write-only Secret, Deployment, Service and autoscaler on any cluster, selector labels, probes, resource limits, ephemeral inputs, `terraform test` for every resource | [`kubernetes/modules/web-app`](kubernetes/modules/web-app/) |
 | **Web app on minikube** | The module on a local cluster, a pinned kubeconfig context, an ephemeral secret, no cloud cost | [`kubernetes/local`](kubernetes/local/) |
 | **FastAPI app on EC2** | VPC networking, security groups, key pairs, SSM AMI lookup, `file` and `remote-exec` provisioners, systemd | [`apps/python-fastapi-on-ec2`](apps/python-fastapi-on-ec2/) |
+| **Node.js app on Elastic Beanstalk with CodePipeline** | CI/CD from GitHub to Beanstalk, a GitHub App connection (no token), a scoped pipeline role, `check` blocks, a private artifact bucket, tests of a computed-value check | [`apps/nodejs-beanstalk-codepipeline`](apps/nodejs-beanstalk-codepipeline/) |
 
 ## Repository structure
 
@@ -40,7 +41,8 @@ The layout follows one rule: **`AWS/` holds individual building blocks** (module
 │   │   └── web-app/             # Reusable module: namespace, config, secret, deployment, service, autoscaler
 │   └── local/                   # Runnable example of the module on minikube
 ├── apps/
-│   └── python-fastapi-on-ec2/   # Complete app: VPC + EC2 + provisioners + FastAPI
+│   ├── python-fastapi-on-ec2/   # Complete app: VPC + EC2 + provisioners + FastAPI
+│   └── nodejs-beanstalk-codepipeline/  # Complete CI/CD: GitHub -> CodePipeline -> Elastic Beanstalk
 ├── .github/workflows/           # CI: terraform fmt + validate for every example
 └── LICENSE
 ```
@@ -133,6 +135,17 @@ An end-to-end example that builds the network, launches a server and deploys an 
 - **Application:** a minimal FastAPI app with a `GET /` endpoint, served by Uvicorn on port 80.
 - **Output:** the `api-endpoint` URL of the running API.
 
+### Deploy a Node.js app with Elastic Beanstalk and CodePipeline ([`apps/nodejs-beanstalk-codepipeline`](apps/nodejs-beanstalk-codepipeline/))
+
+A complete CI/CD setup: push to a GitHub branch and the new code is deployed to Elastic Beanstalk, with every piece created by Terraform.
+
+- **Source:** a CodeConnections connection to your existing GitHub repository, so no token is stored anywhere. Authorizing it is one manual console step, which the README walks through.
+- **Pipeline:** `Source` and `Deploy` stages, with the repository, branch and environment passed in as variables rather than hardcoded.
+- **Runtime:** a single-instance Beanstalk environment on the newest Amazon Linux 2023 Node.js platform, with least-privilege instance and service roles.
+- **Storage:** a private, versioned, encrypted artifact bucket whose old objects expire.
+- **Safety:** a `check` block warns while the connection is still `PENDING`, and a scoped pipeline role with one documented wildcard statement.
+- **Cost warning:** a running instance and one V1 pipeline are billable, so the README says so and explains how to destroy it.
+
 ## Quality checks
 
 Inputs are checked with Terraform [`validation`](https://developer.hashicorp.com/terraform/language/expressions/custom-conditions#input-variable-validation) blocks, so mistakes such as an invalid CIDR, a malformed AMI ID or SSH open to `0.0.0.0/0` fail at plan time with a clear message. Each example has `terraform test` files (`tests/*.tftest.hcl`) that check both accepted and rejected values, or that inputs and outputs are wired correctly, against a mocked provider, so they run without credentials, a cluster or cost.
@@ -179,7 +192,7 @@ export TF_VAR_secret_value="choose-something"
 terraform init && terraform apply
 ```
 
-> **Cost warning:** these examples create real AWS resources (EC2, VPC components, S3 and DynamoDB) that can incur charges. Always review `terraform plan` before applying, and run `terraform destroy` when finished.
+> **Cost warning:** these examples create real AWS resources (EC2, VPC components, S3, DynamoDB, EKS, Elastic Beanstalk and CodePipeline) that can incur charges. Always review `terraform plan` before applying, and run `terraform destroy` when finished.
 
 ## Security notes
 

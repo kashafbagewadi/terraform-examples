@@ -34,6 +34,7 @@ jobs:
           - AWS/ec2-instances
           - AWS/remote-backend
           - apps/python-fastapi-on-ec2
+          - apps/nodejs-beanstalk-codepipeline
           - kubernetes/modules/web-app
           - kubernetes/local
     defaults:
